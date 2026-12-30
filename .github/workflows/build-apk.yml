@@ -1,0 +1,50 @@
+name: Compilar APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Descomprimir el proyecto
+        run: |
+          if [ -f JarvisMobile.zip ]; then
+            unzip -o JarvisMobile.zip
+            rm JarvisMobile.zip
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Descomprimir proyecto Jarvis Mobile"
+            git push
+          fi
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: "8.13"
+
+      - name: Compilar
+        working-directory: JarvisMobile
+        run: gradle assembleDebug --stacktrace
+
+      - name: Publicar el APK en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp JarvisMobile/app/build/outputs/apk/debug/app-debug.apk JarvisMobile.apk
+          gh release create "v${{ github.run_number }}-${{ github.run_attempt }}" JarvisMobile.apk \
+            --target "$(git rev-parse HEAD)" \
+            --title "Jarvis Mobile ${{ github.run_number }}" \
+            --notes "APK de prueba"
