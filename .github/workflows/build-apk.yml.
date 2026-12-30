@@ -1,0 +1,46 @@
+name: Compilar APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Descomprimir el proyecto si subiste el zip
+        run: |
+          if [ -f JarvisMobile.zip ]; then
+            unzip -o JarvisMobile.zip
+            rm JarvisMobile.zip
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Descomprimir proyecto Jarvis Mobile"
+            git push
+          fi
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: "8.13"
+
+      - name: Compilar
+        working-directory: JarvisMobile
+        run: gradle assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: JarvisMobile-apk
+          path: JarvisMobile/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
